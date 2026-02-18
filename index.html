@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess vs Elizabeth Harmon</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="chess.min.js?v=2"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <main class="page">
+    <section id="startScreen" class="start-card">
+      <h1>Play Chess vs Elizabeth Harmon</h1>
+      <p class="start-subtitle">Choose your side to begin the match.</p>
+
+      <form id="startForm" class="start-form">
+        <label class="side-option">
+          <input type="radio" name="side" value="w" checked>
+          <span>Play as White</span>
+        </label>
+
+        <label class="side-option">
+          <input type="radio" name="side" value="b">
+          <span>Play as Black</span>
+        </label>
+
+        <button type="submit" class="primary-btn">Start Game</button>
+      </form>
+    </section>
+
+    <section id="gameScreen" class="layout hidden" aria-label="Chess game interface">
+      <aside class="panel" aria-label="Your statistics">
+        <h2 class="panel-title">You</h2>
+        <p class="panel-subtitle">Score</p>
+        <p id="youScore" class="score">0</p>
+
+        <h3 class="captured-title">Captured pieces</h3>
+        <div id="youCaptured" class="pieces-grid" aria-label="Pieces captured by you"></div>
+      </aside>
+
+      <section class="center" aria-label="Main board area">
+        <div class="player-strip player-strip-top">
+          <span class="avatar avatar-elizabeth" aria-hidden="true">EH</span>
+          <div>
+            <p class="player-name">Elizabeth Harmon</p>
+            <p id="statusText" class="status-text">Your move</p>
+          </div>
+        </div>
+
+        <p id="elizabethLine" class="elizabeth-line" aria-live="polite"></p>
+        <p id="turnIndicator" class="turn-indicator">Turn: White</p>
+
+        <div class="board-shell">
+          <div id="board" class="board" role="grid" aria-label="Chess board"></div>
+        </div>
+
+        <div class="player-strip player-strip-bottom">
+          <span class="avatar avatar-you" aria-hidden="true">YOU</span>
+          <div>
+            <p class="player-name">You</p>
+            <p id="playerColorTag" class="status-text">Playing White</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Elizabeth statistics">
+        <h2 class="panel-title">Elizabeth Harmon</h2>
+        <p class="panel-subtitle">Score</p>
+        <p id="computerScore" class="score">0</p>
+
+        <h3 class="captured-title">Captured pieces</h3>
+        <div id="computerCaptured" class="pieces-grid" aria-label="Pieces captured by Elizabeth"></div>
+      </aside>
+    </section>
+  </main>
+
+  <div id="promotionModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
+    <div class="modal-card">
+      <h3 id="promotionTitle">Choose promotion</h3>
+      <p>Promote your pawn to:</p>
+      <div class="promotion-options">
+        <button type="button" class="promotion-btn" data-piece="q">Queen</button>
+        <button type="button" class="promotion-btn" data-piece="r">Rook</button>
+        <button type="button" class="promotion-btn" data-piece="b">Bishop</button>
+        <button type="button" class="promotion-btn" data-piece="n">Knight</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="endModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="modal-card">
+      <h3 id="endTitle">Game over</h3>
+      <p id="endMessage"></p>
+      <button id="newGameBtn" type="button" class="primary-btn">New game</button>
+    </div>
+  </div>
+</body>
+</html>
