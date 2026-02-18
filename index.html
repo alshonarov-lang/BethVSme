@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chess vs Elizabeth Harmon</title>
+  <title>You vs Elizabeth Harmon</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -28,6 +28,15 @@
           <span>Play as Black</span>
         </label>
 
+        <label class="select-option pixel-card" for="difficultySelect">
+          <span>Difficulty</span>
+          <select id="difficultySelect" name="difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+
         <button type="submit" class="primary-btn">Start Game</button>
       </form>
     </section>
@@ -36,7 +45,7 @@
       <aside class="left panel pixel-card pixel-border" aria-label="You panel">
         <header class="panel__header">
           <div id="youAvatarFrame" class="avatar-frame pixel-border">
-            <div class="avatar-face avatar-face--you">YOU</div>
+            <div class="avatar-face avatar-face--you" aria-hidden="true"></div>
           </div>
 
           <div>
@@ -71,19 +80,23 @@
       <aside class="right panel pixel-card pixel-border" aria-label="Elizabeth panel">
         <header class="panel__header">
           <div id="elizabethAvatarFrame" class="avatar-frame pixel-border avatar-frame--large">
-            <div class="avatar-face avatar-face--elizabeth">EH</div>
+            <div class="avatar-face avatar-face--elizabeth" aria-hidden="true"></div>
           </div>
 
           <div>
             <h2 class="panel-title">ELIZABETH HARMON</h2>
             <p class="panel-subtitle">AI Opponent</p>
+            <a
+              id="elizabethInfoBtn"
+              class="info-btn"
+              href="https://www.netflix.com/kg-ru/title/80234304?utm_source=chatgpt.com"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Info
+            </a>
           </div>
         </header>
-
-        <section class="speech-panel pixel-card" aria-label="Elizabeth speech">
-          <p class="speech-label">DIALOG</p>
-          <div id="elizabethSpeechList" class="speech-list"></div>
-        </section>
 
         <section class="score-box pixel-card">
           <p class="score-box__label">Score</p>
