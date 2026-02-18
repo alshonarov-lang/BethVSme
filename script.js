@@ -47,6 +47,7 @@ let playerColor = 'w';
 let computerColor = 'b';
 let selectedSquare = null;
 let legalMovesForSelection = [];
+let legalCaptureSquares = [];
 let lastMoveSquares = [];
 let waitingForComputer = false;
 let pendingPromotion = null;
@@ -112,6 +113,7 @@ function getBoardSquaresInViewOrder() {
 function clearSelection() {
   selectedSquare = null;
   legalMovesForSelection = [];
+  legalCaptureSquares = [];
 }
 
 function setStatus(isThinking = false) {
@@ -156,8 +158,10 @@ function renderBoard() {
       cell.classList.add('selected');
     }
 
-    if (legalMovesForSelection.includes(square)) {
-      cell.classList.add('legal');
+    if (legalCaptureSquares.includes(square)) {
+      cell.classList.add('legal-capture');
+    } else if (legalMovesForSelection.includes(square)) {
+      cell.classList.add('legal-move');
     }
 
     if (lastMoveSquares.includes(square)) {
@@ -180,6 +184,9 @@ function onSquareClick(square) {
     const legalMoves = game.moves({ square, verbose: true });
     selectedSquare = square;
     legalMovesForSelection = legalMoves.map((move) => move.to);
+    legalCaptureSquares = legalMoves
+      .filter((move) => Boolean(move.captured))
+      .map((move) => move.to);
     renderBoard();
     return;
   }
@@ -194,6 +201,9 @@ function onSquareClick(square) {
     const legalMoves = game.moves({ square, verbose: true });
     selectedSquare = square;
     legalMovesForSelection = legalMoves.map((move) => move.to);
+    legalCaptureSquares = legalMoves
+      .filter((move) => Boolean(move.captured))
+      .map((move) => move.to);
     renderBoard();
     return;
   }
@@ -221,7 +231,7 @@ function makeMove(move) {
 
   lastMoveSquares = [result.from, result.to];
   clearSelection();
-  elizabethLineEl.textContent = '';
+  elizabethLineEl.textContent = '...';
 
   renderBoard();
   updateCapturedPieces();
@@ -423,7 +433,7 @@ function forcedSicilianResponse() {
 function maybeSpeak() {
   const shouldSpeak = Math.random() < 0.45;
   if (!shouldSpeak) {
-    elizabethLineEl.textContent = '';
+    elizabethLineEl.textContent = '...';
     return;
   }
 
@@ -491,14 +501,15 @@ function resetGameState() {
   game = new ChessEngine();
   selectedSquare = null;
   legalMovesForSelection = [];
+  legalCaptureSquares = [];
   lastMoveSquares = [];
   waitingForComputer = false;
   pendingPromotion = null;
   promotionModal.classList.add('hidden');
   endModal.classList.add('hidden');
-  elizabethLineEl.textContent = '';
+  elizabethLineEl.textContent = '...';
 
-  playerColorTagEl.textContent = playerColor === 'w' ? 'Playing White' : 'Playing Black';
+  playerColorTagEl.textContent = playerColor === 'w' ? 'You play: White pieces' : 'You play: Black pieces';
 
   renderBoard();
   updateCapturedPieces();

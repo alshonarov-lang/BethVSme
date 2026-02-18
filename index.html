@@ -29,48 +29,66 @@
       </form>
     </section>
 
-    <section id="gameScreen" class="layout hidden" aria-label="Chess game interface">
-      <aside class="panel" aria-label="Your statistics">
-        <h2 class="panel-title">You</h2>
-        <p class="panel-subtitle">Score</p>
-        <p id="youScore" class="score">0</p>
-
-        <h3 class="captured-title">Captured pieces</h3>
-        <div id="youCaptured" class="pieces-grid" aria-label="Pieces captured by you"></div>
-      </aside>
-
-      <section class="center" aria-label="Main board area">
-        <div class="player-strip player-strip-top">
-          <span class="avatar avatar-elizabeth" aria-hidden="true">EH</span>
+    <section id="gameScreen" class="game-layout hidden" aria-label="Chess game interface">
+      <aside class="side-card" aria-label="Your statistics">
+        <div class="side-header">
+          <div class="avatar-frame">
+            <div class="avatar-art avatar-you" aria-hidden="true">YOU</div>
+          </div>
           <div>
-            <p class="player-name">Elizabeth Harmon</p>
-            <p id="statusText" class="status-text">Your move</p>
+            <h2 class="side-title">You</h2>
+            <p class="side-subtitle">Player</p>
           </div>
         </div>
 
-        <p id="elizabethLine" class="elizabeth-line" aria-live="polite"></p>
-        <p id="turnIndicator" class="turn-indicator">Turn: White</p>
+        <div class="score-block">
+          <p class="score-label">Score</p>
+          <p id="youScore" class="score">0</p>
+        </div>
+
+        <div class="captured-block">
+          <h3 class="captured-title">Captured pieces</h3>
+          <div id="youCaptured" class="pieces-grid" aria-label="Pieces captured by you"></div>
+        </div>
+      </aside>
+
+      <section class="board-column" aria-label="Main board area">
+        <div class="board-meta">
+          <p id="playerColorTag" class="meta-pill">You play: White pieces</p>
+          <p id="turnIndicator" class="meta-pill">Turn: White</p>
+          <p id="statusText" class="meta-pill">Your move</p>
+        </div>
 
         <div class="board-shell">
           <div id="board" class="board" role="grid" aria-label="Chess board"></div>
         </div>
-
-        <div class="player-strip player-strip-bottom">
-          <span class="avatar avatar-you" aria-hidden="true">YOU</span>
-          <div>
-            <p class="player-name">You</p>
-            <p id="playerColorTag" class="status-text">Playing White</p>
-          </div>
-        </div>
       </section>
 
-      <aside class="panel" aria-label="Elizabeth statistics">
-        <h2 class="panel-title">Elizabeth Harmon</h2>
-        <p class="panel-subtitle">Score</p>
-        <p id="computerScore" class="score">0</p>
+      <aside class="side-card" aria-label="Elizabeth statistics">
+        <div class="side-header">
+          <div class="avatar-frame">
+            <div class="avatar-art avatar-elizabeth" aria-hidden="true">EH</div>
+          </div>
+          <div>
+            <h2 class="side-title">Elizabeth Harmon</h2>
+            <p class="side-subtitle">AI Opponent</p>
+          </div>
+        </div>
 
-        <h3 class="captured-title">Captured pieces</h3>
-        <div id="computerCaptured" class="pieces-grid" aria-label="Pieces captured by Elizabeth"></div>
+        <div class="quote-block">
+          <p class="quote-label">Elizabeth says</p>
+          <p id="elizabethLine" class="quote-text" aria-live="polite">...</p>
+        </div>
+
+        <div class="score-block">
+          <p class="score-label">Score</p>
+          <p id="computerScore" class="score">0</p>
+        </div>
+
+        <div class="captured-block">
+          <h3 class="captured-title">Captured pieces</h3>
+          <div id="computerCaptured" class="pieces-grid" aria-label="Pieces captured by Elizabeth"></div>
+        </div>
       </aside>
     </section>
   </main>
