@@ -4,23 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chess vs Elizabeth Harmon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script defer src="chess.min.js?v=2"></script>
   <script defer src="script.js"></script>
 </head>
 <body>
-  <main class="page">
-    <section id="startScreen" class="start-card">
-      <h1>Play Chess vs Elizabeth Harmon</h1>
-      <p class="start-subtitle">Choose your side to begin the match.</p>
+  <main class="app">
+    <section id="startScreen" class="start-screen panel pixel-card pixel-border">
+      <h1 class="start-title">Play Chess vs Elizabeth Harmon</h1>
+      <p class="start-subtitle">Choose your side and begin the match.</p>
 
       <form id="startForm" class="start-form">
-        <label class="side-option">
+        <label class="side-option pixel-card">
           <input type="radio" name="side" value="w" checked>
           <span>Play as White</span>
         </label>
 
-        <label class="side-option">
+        <label class="side-option pixel-card">
           <input type="radio" name="side" value="b">
           <span>Play as Black</span>
         </label>
@@ -29,74 +32,76 @@
       </form>
     </section>
 
-    <section id="gameScreen" class="game-layout hidden" aria-label="Chess game interface">
-      <aside class="side-card" aria-label="Your statistics">
-        <div class="side-header">
-          <div class="avatar-frame">
-            <div class="avatar-art avatar-you" aria-hidden="true">YOU</div>
+    <section id="gameScreen" class="layout hidden" aria-label="Chess game interface">
+      <aside class="left panel pixel-card pixel-border" aria-label="You panel">
+        <header class="panel__header">
+          <div id="youAvatarFrame" class="avatar-frame pixel-border">
+            <div class="avatar-face avatar-face--you">YOU</div>
           </div>
+
           <div>
-            <h2 class="side-title">You</h2>
-            <p class="side-subtitle">Player</p>
+            <h2 class="panel-title">YOU</h2>
+            <p class="panel-subtitle">Player</p>
           </div>
-        </div>
+        </header>
 
-        <div class="score-block">
-          <p class="score-label">Score</p>
-          <p id="youScore" class="score">0</p>
-        </div>
+        <section class="score-box pixel-card">
+          <p class="score-box__label">Score</p>
+          <p id="youScore" class="score-value">0</p>
+        </section>
 
-        <div class="captured-block">
+        <section class="captured-section">
           <h3 class="captured-title">Captured pieces</h3>
-          <div id="youCaptured" class="pieces-grid" aria-label="Pieces captured by you"></div>
-        </div>
+          <div id="youCaptured" class="captured-grid" aria-label="Pieces captured by you"></div>
+        </section>
       </aside>
 
-      <section class="board-column" aria-label="Main board area">
-        <div class="board-meta">
-          <p id="playerColorTag" class="meta-pill">You play: White pieces</p>
-          <p id="turnIndicator" class="meta-pill">Turn: White</p>
-          <p id="statusText" class="meta-pill">Your move</p>
+      <main class="center" aria-label="Board area">
+        <div class="status-bar" aria-label="Match status">
+          <p id="playerColorTag" class="pill pixel-border">You play: White</p>
+          <p id="turnIndicator" class="pill pixel-border">Turn: White</p>
+          <p id="statusText" class="pill pixel-border">Status: Your move</p>
         </div>
 
-        <div class="board-shell">
-          <div id="board" class="board" role="grid" aria-label="Chess board"></div>
+        <div class="board-frame pixel-border">
+          <div class="board" id="board" role="grid" aria-label="Chess board"></div>
         </div>
-      </section>
+      </main>
 
-      <aside class="side-card" aria-label="Elizabeth statistics">
-        <div class="side-header">
-          <div class="avatar-frame">
-            <div class="avatar-art avatar-elizabeth" aria-hidden="true">EH</div>
+      <aside class="right panel pixel-card pixel-border" aria-label="Elizabeth panel">
+        <header class="panel__header">
+          <div id="elizabethAvatarFrame" class="avatar-frame pixel-border avatar-frame--large">
+            <div class="avatar-face avatar-face--elizabeth">EH</div>
           </div>
+
           <div>
-            <h2 class="side-title">Elizabeth Harmon</h2>
-            <p class="side-subtitle">AI Opponent</p>
+            <h2 class="panel-title">ELIZABETH HARMON</h2>
+            <p class="panel-subtitle">AI Opponent</p>
           </div>
-        </div>
+        </header>
 
-        <div class="quote-block">
-          <p class="quote-label">Elizabeth says</p>
-          <p id="elizabethLine" class="quote-text" aria-live="polite">...</p>
-        </div>
+        <section class="speech-panel pixel-card" aria-label="Elizabeth speech">
+          <p class="speech-label">DIALOG</p>
+          <div id="elizabethSpeechList" class="speech-list"></div>
+        </section>
 
-        <div class="score-block">
-          <p class="score-label">Score</p>
-          <p id="computerScore" class="score">0</p>
-        </div>
+        <section class="score-box pixel-card">
+          <p class="score-box__label">Score</p>
+          <p id="computerScore" class="score-value">0</p>
+        </section>
 
-        <div class="captured-block">
+        <section class="captured-section">
           <h3 class="captured-title">Captured pieces</h3>
-          <div id="computerCaptured" class="pieces-grid" aria-label="Pieces captured by Elizabeth"></div>
-        </div>
+          <div id="computerCaptured" class="captured-grid" aria-label="Pieces captured by Elizabeth"></div>
+        </section>
       </aside>
     </section>
   </main>
 
   <div id="promotionModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
-    <div class="modal-card">
-      <h3 id="promotionTitle">Choose promotion</h3>
-      <p>Promote your pawn to:</p>
+    <div class="modal-card panel pixel-card pixel-border">
+      <h3 id="promotionTitle" class="modal-title">Choose promotion</h3>
+      <p class="modal-text">Promote your pawn to:</p>
       <div class="promotion-options">
         <button type="button" class="promotion-btn" data-piece="q">Queen</button>
         <button type="button" class="promotion-btn" data-piece="r">Rook</button>
@@ -107,9 +112,9 @@
   </div>
 
   <div id="endModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="endTitle">
-    <div class="modal-card">
-      <h3 id="endTitle">Game over</h3>
-      <p id="endMessage"></p>
+    <div class="modal-card panel pixel-card pixel-border">
+      <h3 id="endTitle" class="modal-title">Game over</h3>
+      <p id="endMessage" class="modal-text"></p>
       <button id="newGameBtn" type="button" class="primary-btn">New game</button>
     </div>
   </div>

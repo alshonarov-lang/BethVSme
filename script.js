@@ -2,7 +2,6 @@
 
 const SPRITE_CONFIG = {
   src: 'chess_sprite.png',
-  tileSize: 16,
   columns: 6,
   rows: 5,
   // Configure which sprite row (0..4, top-to-bottom) is used for each side.
@@ -15,10 +14,13 @@ const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const CENTER_SQUARES = new Set(['d4', 'e4', 'd5', 'e5']);
 const ELIZABETH_LINES = [
   'Interesting.',
-  "Let's see how you handle this.",
-  'You left that square weak.',
-  'Your move.'
+  'Your king feels exposed.',
+  'I expected that.',
+  "Let's go.",
+  'Careful.'
 ];
+const ELIZABETH_SICILIAN_LINES = ['Sicilian it is.', 'c5.'];
+const MAX_SPEECH_ENTRIES = 3;
 
 const startScreen = document.querySelector('#startScreen');
 const gameScreen = document.querySelector('#gameScreen');
@@ -28,12 +30,15 @@ const boardEl = document.querySelector('#board');
 const statusTextEl = document.querySelector('#statusText');
 const turnIndicatorEl = document.querySelector('#turnIndicator');
 const playerColorTagEl = document.querySelector('#playerColorTag');
-const elizabethLineEl = document.querySelector('#elizabethLine');
+const speechListEl = document.querySelector('#elizabethSpeechList');
 
 const youScoreEl = document.querySelector('#youScore');
 const computerScoreEl = document.querySelector('#computerScore');
 const youCapturedEl = document.querySelector('#youCaptured');
 const computerCapturedEl = document.querySelector('#computerCaptured');
+
+const youAvatarFrameEl = document.querySelector('#youAvatarFrame');
+const elizabethAvatarFrameEl = document.querySelector('#elizabethAvatarFrame');
 
 const promotionModal = document.querySelector('#promotionModal');
 const promotionButtons = Array.from(document.querySelectorAll('.promotion-btn'));
@@ -52,6 +57,7 @@ let lastMoveSquares = [];
 let waitingForComputer = false;
 let pendingPromotion = null;
 let ChessEngine = null;
+let speechHistory = [];
 
 function applySpriteConfig() {
   const root = document.documentElement;
@@ -64,6 +70,7 @@ function createPieceSprite(pieceType, pieceColor, extraClass = '') {
   const col = SPRITE_CONFIG.colByPiece[pieceType];
   const row = SPRITE_CONFIG.rowByColor[pieceColor];
   if (typeof col !== 'number' || typeof row !== 'number') return null;
+
   const posX = SPRITE_CONFIG.columns > 1 ? (col / (SPRITE_CONFIG.columns - 1)) * 100 : 0;
   const posY = SPRITE_CONFIG.rows > 1 ? (row / (SPRITE_CONFIG.rows - 1)) * 100 : 0;
 
@@ -75,7 +82,12 @@ function createPieceSprite(pieceType, pieceColor, extraClass = '') {
   return sprite;
 }
 
-applySpriteConfig();
+function createTypingDots() {
+  const dots = document.createElement('span');
+  dots.className = 'typing-dots';
+  dots.innerHTML = '<span></span><span></span><span></span>';
+  return dots;
+}
 
 function formatTurn(turn) {
   return turn === 'w' ? 'White' : 'Black';
@@ -86,13 +98,100 @@ function formatScore(value) {
   return String(value);
 }
 
-function isPlayersPiece(square) {
-  const piece = game.get(square);
-  return piece && piece.color === playerColor;
+function findKingSquare(color) {
+  const board = game.board();
+  for (let row = 0; row < 8; row += 1) {
+    for (let col = 0; col < 8; col += 1) {
+      const piece = board[row][col];
+      if (piece && piece.type === 'k' && piece.color === color) {
+        const file = String.fromCharCode(97 + col);
+        const rank = 8 - row;
+        return `${file}${rank}`;
+      }
+    }
+  }
+  return null;
+}
+
+function updateElizabethSpeech(text, mode = 'say') {
+  const safeText = text && text.trim() ? text.trim() : '...';
+  speechHistory.unshift({ text: safeText, mode, key: `${Date.now()}-${Math.random()}` });
+  speechHistory = speechHistory.slice(0, MAX_SPEECH_ENTRIES);
+
+  speechListEl.innerHTML = '';
+  for (const entry of speechHistory) {
+    const bubble = document.createElement('article');
+    bubble.className = entry.mode === 'think' ? 'speech-bubble speech-bubble--typing' : 'speech-bubble';
+
+    if (entry.mode === 'think') {
+      bubble.append(createTypingDots());
+    } else {
+      bubble.textContent = entry.text;
+    }
+
+    speechListEl.append(bubble);
+  }
+}
+
+function updateTurnUI(turnColor, statusText) {
+  turnIndicatorEl.textContent = `Turn: ${formatTurn(turnColor)}`;
+  statusTextEl.textContent = `Status: ${statusText}`;
+
+  const isPlayerTurn = turnColor === playerColor && !game.game_over();
+  youAvatarFrameEl.classList.toggle('is-active', isPlayerTurn);
+  elizabethAvatarFrameEl.classList.toggle('is-active', !isPlayerTurn && !game.game_over());
+}
+
+function updateScores(materialDiff) {
+  const computerDiff = -materialDiff;
+
+  youScoreEl.textContent = formatScore(materialDiff);
+  computerScoreEl.textContent = formatScore(computerDiff);
+
+  youScoreEl.classList.toggle('positive', materialDiff > 0);
+  youScoreEl.classList.toggle('negative', materialDiff < 0);
+  computerScoreEl.classList.toggle('positive', computerDiff > 0);
+  computerScoreEl.classList.toggle('negative', computerDiff < 0);
+}
+
+function renderCapturedGrid(container, pieces) {
+  container.innerHTML = '';
+  for (const piece of pieces) {
+    const chip = document.createElement('span');
+    chip.className = 'captured-chip';
+
+    const sprite = createPieceSprite(piece.type, piece.color, 'piece-sprite-chip');
+    if (sprite) chip.append(sprite);
+
+    container.append(chip);
+  }
+}
+
+function updateCapturedPiecesUI(capturedByWhite, capturedByBlack) {
+  const yourCaptured = playerColor === 'w' ? capturedByWhite : capturedByBlack;
+  const computerCaptured = playerColor === 'w' ? capturedByBlack : capturedByWhite;
+
+  renderCapturedGrid(youCapturedEl, yourCaptured);
+  renderCapturedGrid(computerCapturedEl, computerCaptured);
+}
+
+function setStatus(isThinking = false) {
+  let statusMessage;
+
+  if (game.game_over()) {
+    statusMessage = 'Game finished';
+  } else if (isThinking) {
+    statusMessage = 'Elizabeth thinking...';
+  } else if (game.turn() === playerColor) {
+    statusMessage = 'Your move';
+  } else {
+    statusMessage = 'Elizabeth thinking...';
+  }
+
+  updateTurnUI(game.turn(), statusMessage);
 }
 
 function getBoardSquaresInViewOrder() {
-  // Keep player's side at the bottom of the board.
   const files = playerColor === 'w'
     ? ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
     : ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
@@ -107,7 +206,13 @@ function getBoardSquaresInViewOrder() {
       squares.push(`${file}${rank}`);
     }
   }
+
   return squares;
+}
+
+function isPlayersPiece(square) {
+  const piece = game.get(square);
+  return piece && piece.color === playerColor;
 }
 
 function clearSelection() {
@@ -116,24 +221,10 @@ function clearSelection() {
   legalCaptureSquares = [];
 }
 
-function setStatus(isThinking = false) {
-  if (game.game_over()) {
-    statusTextEl.textContent = 'Game finished';
-  } else if (isThinking) {
-    statusTextEl.textContent = 'Thinking...';
-  } else if (game.turn() === playerColor) {
-    statusTextEl.textContent = 'Your move';
-  } else {
-    statusTextEl.textContent = 'Elizabeth is thinking...';
-  }
-
-  turnIndicatorEl.textContent = `Turn: ${formatTurn(game.turn())}`;
-}
-
 function renderBoard() {
-  // Rebuild board from current FEN state to keep UI in sync.
   boardEl.innerHTML = '';
   const squares = getBoardSquaresInViewOrder();
+  const checkSquare = game.in_check() ? findKingSquare(game.turn()) : null;
 
   for (const square of squares) {
     const fileCode = square.charCodeAt(0) - 97;
@@ -149,24 +240,17 @@ function renderBoard() {
     const piece = game.get(square);
     if (piece) {
       const pieceSprite = createPieceSprite(piece.type, piece.color);
-      if (pieceSprite) {
-        cell.append(pieceSprite);
-      }
+      if (pieceSprite) cell.append(pieceSprite);
     }
 
-    if (selectedSquare === square) {
-      cell.classList.add('selected');
-    }
-
+    if (selectedSquare === square) cell.classList.add('selected');
     if (legalCaptureSquares.includes(square)) {
       cell.classList.add('legal-capture');
     } else if (legalMovesForSelection.includes(square)) {
       cell.classList.add('legal-move');
     }
-
-    if (lastMoveSquares.includes(square)) {
-      cell.classList.add('last-move');
-    }
+    if (lastMoveSquares.includes(square)) cell.classList.add('last-move');
+    if (checkSquare === square) cell.classList.add('in-check');
 
     cell.addEventListener('click', () => onSquareClick(square));
     boardEl.append(cell);
@@ -174,7 +258,6 @@ function renderBoard() {
 }
 
 function onSquareClick(square) {
-  // Ignore input while AI is moving, modal is open, or game is over.
   if (!game || waitingForComputer || pendingPromotion || game.game_over()) return;
   if (game.turn() !== playerColor) return;
 
@@ -184,9 +267,7 @@ function onSquareClick(square) {
     const legalMoves = game.moves({ square, verbose: true });
     selectedSquare = square;
     legalMovesForSelection = legalMoves.map((move) => move.to);
-    legalCaptureSquares = legalMoves
-      .filter((move) => Boolean(move.captured))
-      .map((move) => move.to);
+    legalCaptureSquares = legalMoves.filter((move) => Boolean(move.captured)).map((move) => move.to);
     renderBoard();
     return;
   }
@@ -201,15 +282,12 @@ function onSquareClick(square) {
     const legalMoves = game.moves({ square, verbose: true });
     selectedSquare = square;
     legalMovesForSelection = legalMoves.map((move) => move.to);
-    legalCaptureSquares = legalMoves
-      .filter((move) => Boolean(move.captured))
-      .map((move) => move.to);
+    legalCaptureSquares = legalMoves.filter((move) => Boolean(move.captured)).map((move) => move.to);
     renderBoard();
     return;
   }
 
-  const isLegalTarget = legalMovesForSelection.includes(square);
-  if (!isLegalTarget) return;
+  if (!legalMovesForSelection.includes(square)) return;
 
   const movingPiece = game.get(selectedSquare);
   const isPromotionMove = movingPiece
@@ -231,7 +309,6 @@ function makeMove(move) {
 
   lastMoveSquares = [result.from, result.to];
   clearSelection();
-  elizabethLineEl.textContent = '...';
 
   renderBoard();
   updateCapturedPieces();
@@ -242,19 +319,17 @@ function makeMove(move) {
   if (!game.game_over() && game.turn() === computerColor) {
     waitingForComputer = true;
     setStatus(true);
-    window.setTimeout(() => {
-      computerMove();
-    }, 260);
+    updateElizabethSpeech('...', 'think');
+    window.setTimeout(() => computerMove(), 260);
   }
 
   return true;
 }
 
 function updateCapturedPieces() {
-  // Captures are derived from move history (verbose mode includes captured piece type).
   const history = game.history({ verbose: true });
-  const youCaptured = [];
-  const computerCaptured = [];
+  const capturedByWhite = [];
+  const capturedByBlack = [];
 
   for (const move of history) {
     if (!move.captured) continue;
@@ -262,31 +337,11 @@ function updateCapturedPieces() {
     const capturedColor = move.color === 'w' ? 'b' : 'w';
     const capturedPiece = { type: move.captured, color: capturedColor };
 
-    if (move.color === playerColor) {
-      youCaptured.push(capturedPiece);
-    } else {
-      computerCaptured.push(capturedPiece);
-    }
+    if (move.color === 'w') capturedByWhite.push(capturedPiece);
+    if (move.color === 'b') capturedByBlack.push(capturedPiece);
   }
 
-  youCapturedEl.innerHTML = '';
-  computerCapturedEl.innerHTML = '';
-
-  for (const piece of youCaptured) {
-    const chip = document.createElement('span');
-    chip.className = 'piece-chip';
-    const sprite = createPieceSprite(piece.type, piece.color, 'piece-sprite-chip');
-    if (sprite) chip.append(sprite);
-    youCapturedEl.append(chip);
-  }
-
-  for (const piece of computerCaptured) {
-    const chip = document.createElement('span');
-    chip.className = 'piece-chip';
-    const sprite = createPieceSprite(piece.type, piece.color, 'piece-sprite-chip');
-    if (sprite) chip.append(sprite);
-    computerCapturedEl.append(chip);
-  }
+  updateCapturedPiecesUI(capturedByWhite, capturedByBlack);
 }
 
 function countMaterial() {
@@ -306,19 +361,10 @@ function countMaterial() {
 function updateScore() {
   const totals = countMaterial();
   const yourDiff = totals[playerColor] - totals[computerColor];
-  const computerDiff = -yourDiff;
-
-  youScoreEl.textContent = formatScore(yourDiff);
-  computerScoreEl.textContent = formatScore(computerDiff);
-
-  youScoreEl.classList.toggle('positive', yourDiff > 0);
-  youScoreEl.classList.toggle('negative', yourDiff < 0);
-  computerScoreEl.classList.toggle('positive', computerDiff > 0);
-  computerScoreEl.classList.toggle('negative', computerDiff < 0);
+  updateScores(yourDiff);
 }
 
 function evaluateBoardFor(color) {
-  // Simple evaluation: material plus a tiny center control bonus.
   const board = game.board();
   let score = 0;
 
@@ -330,10 +376,7 @@ function evaluateBoardFor(color) {
       let value = PIECE_VALUES[piece.type];
       const squareName = `${String.fromCharCode(97 + c)}${8 - r}`;
 
-      if (CENTER_SQUARES.has(squareName)) {
-        value += 0.2;
-      }
-
+      if (CENTER_SQUARES.has(squareName)) value += 0.2;
       score += piece.color === color ? value : -value;
     }
   }
@@ -350,11 +393,10 @@ function toMoveObject(move) {
 }
 
 function minimax(depth, alpha, beta, maximizingPlayer, aiColor) {
-  if (depth === 0 || game.game_over()) {
-    return evaluateBoardFor(aiColor);
-  }
+  if (depth === 0 || game.game_over()) return evaluateBoardFor(aiColor);
 
   const moves = game.moves({ verbose: true });
+
   if (maximizingPlayer) {
     let maxEval = -Infinity;
     for (const move of moves) {
@@ -377,19 +419,21 @@ function minimax(depth, alpha, beta, maximizingPlayer, aiColor) {
     beta = Math.min(beta, evaluation);
     if (beta <= alpha) break;
   }
+
   return minEval;
 }
 
 function getBestComputerMove() {
   const legalMoves = game.moves({ verbose: true });
+
   let pieceCount = 0;
   for (const row of game.board()) {
     for (const piece of row) {
       if (piece) pieceCount += 1;
     }
   }
-  const depth = pieceCount <= 14 ? 3 : 2;
 
+  const depth = pieceCount <= 14 ? 3 : 2;
   let bestMove = null;
   let bestValue = -Infinity;
 
@@ -413,7 +457,6 @@ function getBestComputerMove() {
 }
 
 function forcedSicilianResponse() {
-  // Mandatory line: if Elizabeth is Black and White opened 1.e4, answer 1...c5.
   if (computerColor !== 'b') return false;
 
   const history = game.history({ verbose: true });
@@ -427,18 +470,15 @@ function forcedSicilianResponse() {
   if (!forcedMove) return false;
 
   lastMoveSquares = [forcedMove.from, forcedMove.to];
+  const line = ELIZABETH_SICILIAN_LINES[Math.floor(Math.random() * ELIZABETH_SICILIAN_LINES.length)];
+  updateElizabethSpeech(line, 'say');
   return true;
 }
 
 function maybeSpeak() {
-  const shouldSpeak = Math.random() < 0.45;
-  if (!shouldSpeak) {
-    elizabethLineEl.textContent = '...';
-    return;
-  }
-
+  if (Math.random() >= 0.45) return null;
   const randomIndex = Math.floor(Math.random() * ELIZABETH_LINES.length);
-  elizabethLineEl.textContent = ELIZABETH_LINES[randomIndex];
+  return ELIZABETH_LINES[randomIndex];
 }
 
 function computerMove() {
@@ -449,9 +489,11 @@ function computerMove() {
   }
 
   let moved = false;
+  let alreadySpoke = false;
 
   if (forcedSicilianResponse()) {
     moved = true;
+    alreadySpoke = true;
   } else {
     const bestMove = getBestComputerMove();
     if (bestMove) {
@@ -466,7 +508,11 @@ function computerMove() {
   waitingForComputer = false;
 
   if (moved) {
-    maybeSpeak();
+    if (!alreadySpoke) {
+      const phrase = maybeSpeak();
+      updateElizabethSpeech(phrase || '...', 'say');
+    }
+
     renderBoard();
     updateCapturedPieces();
     updateScore();
@@ -505,11 +551,13 @@ function resetGameState() {
   lastMoveSquares = [];
   waitingForComputer = false;
   pendingPromotion = null;
+  speechHistory = [];
+
   promotionModal.classList.add('hidden');
   endModal.classList.add('hidden');
-  elizabethLineEl.textContent = '...';
 
-  playerColorTagEl.textContent = playerColor === 'w' ? 'You play: White pieces' : 'You play: Black pieces';
+  playerColorTagEl.textContent = playerColor === 'w' ? 'You play: White' : 'You play: Black';
+  updateElizabethSpeech("Let's go.", 'say');
 
   renderBoard();
   updateCapturedPieces();
@@ -519,6 +567,7 @@ function resetGameState() {
   if (playerColor === 'b') {
     waitingForComputer = true;
     setStatus(true);
+    updateElizabethSpeech('...', 'think');
     window.setTimeout(() => computerMove(), 300);
   }
 }
@@ -563,3 +612,5 @@ newGameBtn.addEventListener('click', () => {
   gameScreen.classList.add('hidden');
   startScreen.classList.remove('hidden');
 });
+
+applySpriteConfig();
